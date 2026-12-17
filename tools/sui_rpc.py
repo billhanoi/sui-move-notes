@@ -24,7 +24,7 @@ def main(argv):
     if len(argv) >= 2 and argv[1] == "checkpoint":
         print(call("{ checkpoint { sequenceNumber } }")["checkpoint"]["sequenceNumber"])
     elif len(argv) >= 3 and argv[1] == "balance":
-        total = call("query($a: SuiAddress!){ address(address: $a){ balance { totalBalance } } }", {"a": argv[2]})["address"]["balance"]["totalBalance"]
+        total = call("query($a: SuiAddress!){ address(address: $a){ balance(coinType: \"0x2::sui::SUI\") { totalBalance } } }", {"a": argv[2]})["address"]["balance"]["totalBalance"]
         print(f"{mist_to_sui(total)} SUI")
     else:
         print("usage: sui_rpc.py checkpoint | balance <address>")
