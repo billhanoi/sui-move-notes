@@ -1,19 +1,19 @@
-"""Read-only Sui JSON-RPC helper (stdlib only). Never signs or sends transactions."""
+"""Read-only Sui GraphQL helper (stdlib only). Never signs or sends transactions."""
 import json
 import sys
 import urllib.request
 
-RPC = "https://fullnode.testnet.sui.io:443"
+RPC = "https://graphql.testnet.sui.io/graphql"
 
 
-def call(method, params=None, url=RPC):
-    body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params or []}).encode()
+def call(query, variables=None, url=RPC):
+    body = json.dumps({"query": query, "variables": variables or {}}).encode()
     req = urllib.request.Request(url, body, {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=20) as r:
         data = json.load(r)
-    if "error" in data:
-        raise RuntimeError(data["error"])
-    return data["result"]
+    if data.get("errors"):
+        raise RuntimeError(data["errors"])
+    return data["data"]
 
 
 def mist_to_sui(mist):
@@ -22,9 +22,9 @@ def mist_to_sui(mist):
 
 def main(argv):
     if len(argv) >= 2 and argv[1] == "checkpoint":
-        print(call("sui_getLatestCheckpointSequenceNumber"))
+        print(call("{ checkpoint { sequenceNumber } }")["checkpoint"]["sequenceNumber"])
     elif len(argv) >= 3 and argv[1] == "balance":
-        total = call("suix_getBalance", [argv[2]])["totalBalance"]
+        total = call("query($a: SuiAddress!){ address(address: $a){ balance { totalBalance } } }", {"a": argv[2]})["address"]["balance"]["totalBalance"]
         print(f"{mist_to_sui(total)} SUI")
     else:
         print("usage: sui_rpc.py checkpoint | balance <address>")
